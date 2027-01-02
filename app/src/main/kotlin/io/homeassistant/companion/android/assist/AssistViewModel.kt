@@ -25,6 +25,7 @@ import io.homeassistant.companion.android.common.util.BluetoothVoiceRoute
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -172,6 +173,13 @@ class AssistViewModel @VisibleForTesting internal constructor(
     }
 
     private suspend fun setUpSession(pipelineId: String?) {
+        // The wake-word listener may already own the shared AudioRecord using the phone mic.
+        // Stop it before the headset route is acquired so the first recorder is created with
+        // VOICE_COMMUNICATION as its source.
+        if (sessionTrigger == AssistTrigger.SystemAssistant) {
+            wakeWordJob?.cancelAndJoin()
+            wakeWordJob = null
+        }
         if (!serverManager.isRegistered()) {
             blockWith(app.getString(commonR.string.not_registered))
             return
@@ -490,6 +498,14 @@ class AssistViewModel @VisibleForTesting internal constructor(
                     if (trigger != AssistTrigger.ScreenUi) chimeUseCase.playListeningChimeIfEnabled()
                 },
             )
+            if (handsFreeSession) {
+                // Wait for HFP/SCO before restarting wake-word collection. Its shared recorder
+                // will then attach to the same correctly routed AudioRecord as Assist.
+                viewModelScope.launch {
+                    BluetoothVoiceRoute.awaitReady()
+                    if (handsFreeSession) detectWakeWord()
+                }
+            }
         }
         inputMode = AssistInputMode.VOICE_ACTIVE
         if (proactive == true) _conversation.add(AssistMessage.placeholder(isInput = true))
@@ -587,7 +603,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
     private fun updatePermission(granted: Boolean) {
         val isNewGrant = granted && !hasPermission
         hasPermission = granted
-        if (isNewGrant) detectWakeWord()
+        if (isNewGrant && !handsFreeSession) detectWakeWord()
     }
 
     fun setPermissionInfo(hasPermission: Boolean, callback: () -> Unit) {
