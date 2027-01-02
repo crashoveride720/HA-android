@@ -17,8 +17,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.Dispatchers.resetMain
-import kotlinx.coroutines.Dispatchers.setMain
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -122,7 +122,7 @@ class BluetoothVoiceRouteTest {
     }
 
     @Test
-    fun `Given missing Bluetooth permission When acquire is called Then phone routing remains active`() {
+    fun `Given missing Bluetooth permission When acquire is called Then phone routing is retained`() {
         every { ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) } returns
             PackageManager.PERMISSION_DENIED
         var created = false
