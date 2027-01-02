@@ -219,7 +219,10 @@ class AssistActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (!isChangingConfigurations) viewModel.onDestroy()
+        if (!isChangingConfigurations) {
+            viewModel.onDestroy()
+            BluetoothVoiceRoute.disarm()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
