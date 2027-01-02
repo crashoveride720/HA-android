@@ -25,10 +25,10 @@ import io.homeassistant.companion.android.common.util.BluetoothVoiceRoute
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -141,6 +141,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
 
     /** What opened this session, reused when listening restarts on its own (continued conversation). */
     private var sessionTrigger: AssistTrigger = AssistTrigger.ScreenUi
+
     /** Remains true when follow-up turns are started by the Home Assistant wake word. */
     private var handsFreeSession = false
     private var handsFreeWakeWordStarted = false
