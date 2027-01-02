@@ -742,8 +742,6 @@ class AssistViewModelTest {
         private val wakeWordDetected = MutableSharedFlow<String>()
 
         private val audioStrategy = object : AssistAudioStrategy {
-            override suspend fun preferBluetoothCommunicationDevice(): Boolean = true
-
             override val audioData: Flow<ShortArray> = flow {
                 events += CAPTURE
                 awaitCancellation()
