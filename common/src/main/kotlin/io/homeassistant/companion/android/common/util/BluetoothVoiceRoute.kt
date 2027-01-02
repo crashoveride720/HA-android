@@ -104,9 +104,16 @@ object BluetoothVoiceRoute {
     fun acquire(context: Context) {
         // Keep the established HFP/SCO link across follow-up wake-word turns.
         // A new capture reuses the existing route instead of restarting voice recognition.
-        if (active) return
-        val am = context.getSystemService<AudioManager>()
-        val sco = if (armed && am != null && SdkVersion.isAtLeast(Build.VERSION_CODES.S)) am.scoDevice() else null
+        if (active || !armed || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return
+        if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            Timber.i("No BLUETOOTH_CONNECT permission, keeping the phone audio route")
+            return
+        }
+        val am = context.getSystemService<AudioManager>() ?: return
+        val sco = am.scoDevice()
         if (sco == null) return
         audioManager = am
         decided = CompletableDeferred()
