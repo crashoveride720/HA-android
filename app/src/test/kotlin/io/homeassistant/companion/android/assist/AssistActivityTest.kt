@@ -92,21 +92,21 @@ class AssistActivityTest {
 
 
     @Test
-    fun `Given generic assistant launch without Bluetooth permission When checked Then Bluetooth permission is not requested`() {
+    fun `Given generic assistant launch When permission is missing Then do not request Bluetooth permission`() {
         val intent = Intent(Intent.ACTION_ASSIST)
 
         assertFalse(intent.requiresBluetoothConnectPermission(hasPermission = false))
     }
 
     @Test
-    fun `Given headset voice command without Bluetooth permission When checked Then Bluetooth permission is requested`() {
+    fun `Given headset voice command When permission is missing Then request Bluetooth permission`() {
         val intent = Intent(Intent.ACTION_VOICE_COMMAND)
 
         assertTrue(intent.requiresBluetoothConnectPermission(hasPermission = false))
     }
 
     @Test
-    fun `Given headset voice command with Bluetooth permission When checked Then Bluetooth permission is not requested`() {
+    fun `Given headset voice command When permission is granted Then do not request it`() {
         val intent = Intent(Intent.ACTION_VOICE_COMMAND)
 
         assertFalse(intent.requiresBluetoothConnectPermission(hasPermission = true))
