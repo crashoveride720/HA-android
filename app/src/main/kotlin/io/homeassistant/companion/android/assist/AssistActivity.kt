@@ -117,6 +117,7 @@ class AssistActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         updateShowWhenLocked()
+        intent.updateBluetoothVoiceRoute()
         if (savedInstanceState != null) {
             pendingBluetoothPermission = savedInstanceState.getBoolean("pending_bluetooth_permission")
             pendingBluetoothPermissionForNewIntent =
