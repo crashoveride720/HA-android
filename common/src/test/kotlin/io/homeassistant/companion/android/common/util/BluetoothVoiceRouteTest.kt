@@ -38,6 +38,20 @@ class BluetoothVoiceRouteTest {
     }
 
     @Test
+    fun `Given a replacement activity without headset launch When it disarms Then inherited routing is cleared`() {
+        val oldOwner = Any()
+        val replacementOwner = Any()
+        BluetoothVoiceRoute.arm(oldOwner)
+
+        BluetoothVoiceRoute.disarmAndTakeOwnership(replacementOwner)
+
+        assertFalse(BluetoothVoiceRoute.armed)
+        BluetoothVoiceRoute.arm(replacementOwner)
+        BluetoothVoiceRoute.disarm(oldOwner)
+        assertTrue(BluetoothVoiceRoute.armed)
+    }
+
+    @Test
     fun `Given the current activity owner When it disarms Then the route is disarmed`() {
         val owner = Any()
         BluetoothVoiceRoute.arm(owner)
