@@ -108,7 +108,6 @@ class AudioUrlPlayer @VisibleForTesting constructor(
                                         trySend(PlaybackState.READY)
                                         request = requestFocus(isAssistant)
                                         play()
-                                        if (isAssistant) BluetoothVoiceRoute.replyStarted()
                                         trySend(PlaybackState.PLAYING)
                                     }
                                 }
@@ -121,7 +120,6 @@ class AudioUrlPlayer @VisibleForTesting constructor(
 
                                 Player.STATE_ENDED -> {
                                     Timber.d("Stream playback ended")
-                                    if (isAssistant) BluetoothVoiceRoute.replyFinished()
                                     trySend(PlaybackState.STOP_PLAYING)
                                 }
 
@@ -152,7 +150,6 @@ class AudioUrlPlayer @VisibleForTesting constructor(
             awaitClose {
                 Timber.d("Flow closed, releasing player")
                 releasePlayer(player, request)
-                if (isAssistant) BluetoothVoiceRoute.replyFinished()
             }
         }.flowOn(Dispatchers.Main)
 
