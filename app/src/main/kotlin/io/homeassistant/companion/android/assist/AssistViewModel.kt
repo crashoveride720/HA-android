@@ -35,6 +35,9 @@ import timber.log.Timber
 @VisibleForTesting
 internal val CLOSE_INACTIVE = 30.seconds
 
+@VisibleForTesting
+internal val CLOSE_HANDS_FREE_INACTIVE = 60.seconds
+
 /**
  * What started the Assist interaction.
  */
@@ -268,12 +271,12 @@ class AssistViewModel @VisibleForTesting internal constructor(
      * TTS audio is not currently playing, and the last conversation message is not a
      * placeholder (assistant finished processing).
      *
-     * Disabled for non wake word sessions to avoid auto-closing the dialog while the user
-     * is interacting with hands.
+     * Enabled for wake-word and system-assistant sessions. Screen-driven sessions remain open
+     * because the user is actively interacting with the device.
      */
     private fun restartInactivityTimer() {
         inactivityTimerJob?.cancel()
-        if (sessionTrigger !is AssistTrigger.WakeWord) return
+        if (sessionTrigger !is AssistTrigger.WakeWord && sessionTrigger != AssistTrigger.SystemAssistant) return
         fun isInactive(): Boolean {
             val shouldRun = when (inputMode) {
                 AssistInputMode.VOICE_INACTIVE -> true
@@ -293,7 +296,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
         if (!isInactive()) return
 
         inactivityTimerJob = viewModelScope.launch {
-            delay(CLOSE_INACTIVE)
+            delay(if (sessionTrigger == AssistTrigger.SystemAssistant) CLOSE_HANDS_FREE_INACTIVE else CLOSE_INACTIVE)
             if (isInactive()) {
                 shouldFinish = true
             } else {
