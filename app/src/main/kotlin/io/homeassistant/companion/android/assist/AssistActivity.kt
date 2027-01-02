@@ -296,14 +296,16 @@ internal fun Intent.isSystemAssistantLaunch(): Boolean =
     getBooleanExtra(EXTRA_FROM_SYSTEM_ASSISTANT, false) || action in SYSTEM_ASSISTANT_ACTIONS
 
 /** Only a headset voice-command request needs Bluetooth access to establish its HFP session. */
+internal fun Intent.isBluetoothVoiceCommandLaunch(): Boolean = action == Intent.ACTION_VOICE_COMMAND
+
 internal fun Intent.requiresBluetoothConnectPermission(hasPermission: Boolean): Boolean =
-    action == Intent.ACTION_VOICE_COMMAND && !hasPermission
+    isBluetoothVoiceCommandLaunch() && !hasPermission
 
 /** Arms Bluetooth routing only when a hands-free device launched Assist. */
 internal fun Intent.updateBluetoothVoiceRoute(owner: Any) {
     // The VoiceInteractionSession forwards Android assistant launches as an explicit intent with
     // EXTRA_FROM_SYSTEM_ASSISTANT; direct headset launches retain ACTION_VOICE_COMMAND.
-    if (isSystemAssistantLaunch()) BluetoothVoiceRoute.arm(owner) else BluetoothVoiceRoute.disarm(owner)
+    if (isBluetoothVoiceCommandLaunch()) BluetoothVoiceRoute.arm(owner) else BluetoothVoiceRoute.disarm(owner)
 }
 
 private fun Context.hasBluetoothConnectPermission(): Boolean {
