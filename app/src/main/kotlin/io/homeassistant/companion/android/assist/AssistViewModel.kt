@@ -140,6 +140,8 @@ class AssistViewModel @VisibleForTesting internal constructor(
 
     /** What opened this session, reused when listening restarts on its own (continued conversation). */
     private var sessionTrigger: AssistTrigger = AssistTrigger.ScreenUi
+    /** Remains true when follow-up turns are started by the Home Assistant wake word. */
+    private var handsFreeSession = false
     private var inactivityTimerJob: Job? = null
 
     /**
@@ -159,6 +161,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
         this.hasPermission = hasPermission
         wakeWordPhrase = (launchTrigger as? AssistTrigger.WakeWord)?.phrase
         sessionTrigger = launchTrigger
+        handsFreeSession = launchTrigger == AssistTrigger.SystemAssistant
         serverId?.let {
             filteredServerId = serverId
             selectedServerId = serverId
@@ -251,6 +254,11 @@ class AssistViewModel @VisibleForTesting internal constructor(
                 _conversation.add(startMessage)
             }
             if (inputMode == AssistInputMode.VOICE_ACTIVE || inputMode == AssistInputMode.VOICE_INACTIVE) {
+                if (launchTrigger == AssistTrigger.SystemAssistant) {
+                    handsFreeSession = true
+                } else if (launchTrigger == AssistTrigger.ScreenUi) {
+                    handsFreeSession = false
+                }
                 sessionTrigger = launchTrigger
                 onMicrophoneInput(trigger = sessionTrigger)
             }
@@ -276,7 +284,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
      */
     private fun restartInactivityTimer() {
         inactivityTimerJob?.cancel()
-        if (sessionTrigger !is AssistTrigger.WakeWord && sessionTrigger != AssistTrigger.SystemAssistant) return
+        if (!handsFreeSession && sessionTrigger !is AssistTrigger.WakeWord) return
         fun isInactive(): Boolean {
             val shouldRun = when (inputMode) {
                 AssistInputMode.VOICE_INACTIVE -> true
@@ -296,7 +304,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
         if (!isInactive()) return
 
         inactivityTimerJob = viewModelScope.launch {
-            delay(if (sessionTrigger == AssistTrigger.SystemAssistant) CLOSE_HANDS_FREE_INACTIVE else CLOSE_INACTIVE)
+            delay(if (handsFreeSession) CLOSE_HANDS_FREE_INACTIVE else CLOSE_INACTIVE)
             if (isInactive()) {
                 shouldFinish = true
             } else {
@@ -452,7 +460,10 @@ class AssistViewModel @VisibleForTesting internal constructor(
      */
     fun onMicrophoneInput(trigger: AssistTrigger, proactive: Boolean? = false) {
         val stopsRecording = inputMode == AssistInputMode.VOICE_ACTIVE && proactive == false
-        if (trigger == AssistTrigger.ScreenUi && !stopsRecording) BluetoothVoiceRoute.disarm()
+        if (trigger == AssistTrigger.ScreenUi && !stopsRecording) {
+            handsFreeSession = false
+            BluetoothVoiceRoute.disarm()
+        }
         if (!hasPermission) {
             pendingPermissionTrigger = trigger
             requestPermission?.let { it() }
