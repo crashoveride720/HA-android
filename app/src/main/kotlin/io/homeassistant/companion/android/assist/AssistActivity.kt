@@ -101,8 +101,7 @@ class AssistActivity : BaseActivity() {
     ) {
         if (
             SdkVersion.isAtLeast(Build.VERSION_CODES.S) &&
-            intent.action == Intent.ACTION_VOICE_COMMAND &&
-            !hasBluetoothConnectPermission()
+            intent.requiresBluetoothConnectPermission(hasBluetoothConnectPermission())
         ) {
             pendingBluetoothPermission = true
             pendingBluetoothPermissionForNewIntent = isNewIntent
@@ -127,7 +126,7 @@ class AssistActivity : BaseActivity() {
         }
 
         if (savedInstanceState == null) {
-            intent.updateBluetoothVoiceRoute()
+            intent.updateBluetoothVoiceRoute(this)
             lifecycleScope.launch {
                 if (!viewModel.isRegistered()) {
                     startActivity(Intent(this@AssistActivity, LaunchActivity::class.java))
@@ -228,7 +227,7 @@ class AssistActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         this.intent = intent
-        intent.updateBluetoothVoiceRoute()
+        intent.updateBluetoothVoiceRoute(this)
 
         val isLocked = getSystemService<KeyguardManager>()?.isKeyguardLocked ?: false
         val lockedMatches = contextIsLocked == isLocked
@@ -295,6 +294,10 @@ class AssistActivity : BaseActivity() {
  */
 internal fun Intent.isSystemAssistantLaunch(): Boolean =
     getBooleanExtra(EXTRA_FROM_SYSTEM_ASSISTANT, false) || action in SYSTEM_ASSISTANT_ACTIONS
+
+/** Only a headset voice-command request needs Bluetooth access to establish its HFP session. */
+internal fun Intent.requiresBluetoothConnectPermission(hasPermission: Boolean): Boolean =
+    action == Intent.ACTION_VOICE_COMMAND && !hasPermission
 
 /** Arms Bluetooth routing only when a hands-free device launched Assist. */
 internal fun Intent.updateBluetoothVoiceRoute(owner: Any) {
