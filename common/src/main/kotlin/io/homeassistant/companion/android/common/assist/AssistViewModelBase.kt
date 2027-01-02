@@ -375,13 +375,11 @@ abstract class AssistViewModelBase(
             Timber.d("Duplicate wake-up detected, dismissing Assist")
             onEvent(AssistEvent.Dismiss)
             stopRecording(sendRecorded = false)
-            BluetoothVoiceRoute.release()
             return true
         }
         val errorMessage = data?.message ?: return false
         onEvent(AssistEvent.Message.Error(errorMessage))
         stopRecording(sendRecorded = false)
-        BluetoothVoiceRoute.release()
         return true
     }
 
