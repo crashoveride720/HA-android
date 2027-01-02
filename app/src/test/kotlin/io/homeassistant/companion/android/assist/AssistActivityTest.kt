@@ -92,6 +92,16 @@ class AssistActivityTest {
 
 
     @Test
+    fun `Given generic assistant launch Then do not classify it as a headset voice command`() {
+        assertFalse(Intent(Intent.ACTION_ASSIST).isBluetoothVoiceCommandLaunch())
+    }
+
+    @Test
+    fun `Given headset voice command Then classify it as a headset voice command`() {
+        assertTrue(Intent(Intent.ACTION_VOICE_COMMAND).isBluetoothVoiceCommandLaunch())
+    }
+
+    @Test
     fun `Given generic assistant launch When permission is missing Then do not request Bluetooth permission`() {
         val intent = Intent(Intent.ACTION_ASSIST)
 
