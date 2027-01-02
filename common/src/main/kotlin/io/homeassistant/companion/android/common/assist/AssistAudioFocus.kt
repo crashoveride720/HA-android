@@ -91,7 +91,6 @@ class AssistAudioFocusImpl(private val manager: AudioManager?, private val ctx: 
      * Does nothing when [manager] is `null` or [requestFocus] was never called.
      */
     override fun abandonFocus() {
-        if (ctx != null) BluetoothVoiceRoute.captureStopped()
         if (manager != null && focusRequest != null) {
             AudioManagerCompat.abandonAudioFocusRequest(manager, focusRequest!!)
         }
