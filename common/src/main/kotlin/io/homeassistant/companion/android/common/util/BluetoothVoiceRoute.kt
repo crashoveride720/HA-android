@@ -59,6 +59,7 @@ private val SETTLE_DELAY = 200.milliseconds
 object BluetoothVoiceRoute {
     private val readyMutex = Mutex()
     private var audioManager: AudioManager? = null
+    private var owner: Any? = null
     private var headsetSession: HeadsetVoiceSession? = null
     private var communicationDeviceSet = false
     private var decided = CompletableDeferred<Unit>().apply { complete(Unit) }
@@ -83,13 +84,16 @@ object BluetoothVoiceRoute {
 
     /** Marks the Assist dialog as opened by a Bluetooth hands-free device (`ACTION_VOICE_COMMAND`). */
     @MainThread
-    fun arm() {
+    fun arm(newOwner: Any) {
+        owner = newOwner
         armed = true
     }
 
     /** Marks the Assist dialog as opened or used another way; ends a routed session. */
     @MainThread
-    fun disarm() {
+    fun disarm(requestingOwner: Any? = null) {
+        if (requestingOwner != null && owner !== requestingOwner) return
+        owner = null
         armed = false
         release()
     }
@@ -120,7 +124,7 @@ object BluetoothVoiceRoute {
         active = true
         // AudioDeviceInfo.address was added in API 28. The SCO device is only available
         // on API 31+, but keep the explicit platform guard for lint and API 24 compatibility.
-        val address = if (SdkVersion.isAtLeast(Build.VERSION_CODES.P)) sco.address else return
+        val address = sco.address
         Timber.d("Routing Assist through Bluetooth hands-free audio")
         headsetSession = HeadsetVoiceSession(address).also { it.start(context.applicationContext) }
     }
@@ -232,7 +236,12 @@ private class HeadsetVoiceSession(private val address: String) {
         val bluetoothAdapter = context.getSystemService<BluetoothManager>()?.adapter ?: return
         adapter = bluetoothAdapter
         pending = true
-        val requested = bluetoothAdapter.getProfileProxy(context, listener, BluetoothProfile.HEADSET)
+        val requested = try {
+            bluetoothAdapter.getProfileProxy(context, listener, BluetoothProfile.HEADSET)
+        } catch (e: SecurityException) {
+            Timber.w(e, "Permission denied while connecting to the Bluetooth headset profile")
+            false
+        }
         if (!requested) {
             pending = false
             Timber.w("Failed to get the Bluetooth headset profile")
