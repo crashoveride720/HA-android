@@ -16,14 +16,15 @@ import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /** How long to wait for the headset's own audio link after answering its voice request. */
@@ -46,12 +47,12 @@ private val SETTLE_DELAY = 200.milliseconds
  * [BluetoothHeadset.startVoiceRecognition], which also opens the call audio (SCO) link; without
  * that answer it times out ("unable to connect") and the phone's own microphone is used.
  *
- * Usage: [arm] when Assist is opened by `ACTION_VOICE_COMMAND`, [disarm] when it is opened or used
- * any other way. While armed, [acquire] at the start of each recording answers the device,
- * [awaitReady] before creating the recorder waits for the link, the reply player waits for
- * [awaitDecision] and reports [replyStarted] / [replyFinished], and [captureStopped] ends a session
- * without a reply. Unarmed, every call does nothing, so sessions started on the screen keep using
- * the phone even when a headset is connected.
+ * Usage: [arm] when Assist is opened by a hands-free system-assistant launch, [disarm] when
+ * it is opened or used any other way. While armed, [acquire] answers the device once, [awaitReady]
+ * establishes the communication route before the shared recorder starts, and [awaitDecision]
+ * ensures response playback uses the selected audio route. The route remains active across
+ * follow-up wake-word turns and is released when the Assist session ends or falls back.
+ * Unarmed, sessions started on the screen keep using the phone even when a headset is connected.
  *
  * State changes happen on the main thread; [armed], [active] and [routed] may be read from any thread.
  */
