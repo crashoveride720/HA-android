@@ -696,7 +696,14 @@ class AssistViewModelTest {
 
         @Test
         fun `Given system assistant session when 60 seconds of inactivity elapses then shouldFinish is true`() = runTest {
+            setupVoicePipeline()
             viewModel = createAndInitialize(hasPermission = true, fromSystemAssistant = true)
+            runCurrent()
+
+            // Stop the initial capture and complete the response so the inactivity timer can start.
+            viewModel.onMicrophoneInput(AssistTrigger.ScreenUi)
+            runCurrent()
+            emitIntentEnd()
             runCurrent()
 
             advanceTimeBy(CLOSE_HANDS_FREE_INACTIVE - 1.seconds)
