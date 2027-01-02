@@ -264,9 +264,6 @@ abstract class AssistViewModelBase(
 
             AssistPipelineEventType.RUN_END -> {
                 stopRecording(sendRecorded = false)
-                if (currentPlayAudioJob?.isActive != true) {
-                    BluetoothVoiceRoute.release()
-                }
                 onEvent(AssistEvent.PipelineEnded)
                 true
             }
@@ -302,7 +299,6 @@ abstract class AssistViewModelBase(
                                 PlaybackState.PLAYING -> isPlayingAudio = true
                                 PlaybackState.STOP_PLAYING -> {
                                     isPlayingAudio = false
-                                    BluetoothVoiceRoute.release()
                                     onEvent(AssistEvent.PlaybackFinished)
                                     notifyContinueConversationIfNeeded(onEvent)
                                 }
@@ -364,7 +360,6 @@ abstract class AssistViewModelBase(
                     playAudio(audioPath, pipelineTimeout).first { state -> state == PlaybackState.STOP_PLAYING }
                 } finally {
                     isPlayingAudio = false
-                    BluetoothVoiceRoute.release()
                 }
                 onEvent(AssistEvent.PlaybackFinished)
             }
