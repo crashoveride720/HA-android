@@ -210,7 +210,10 @@ class AssistActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("pending_bluetooth_permission", pendingBluetoothPermission)
         outState.putBoolean("pending_bluetooth_permission_new_intent", pendingBluetoothPermissionForNewIntent)
-        outState.putBoolean("pending_bluetooth_permission_previous_lock_state", pendingBluetoothPermissionPreviousLockState)
+        outState.putBoolean(
+            "pending_bluetooth_permission_previous_lock_state",
+            pendingBluetoothPermissionPreviousLockState,
+        )
         super.onSaveInstanceState(outState)
     }
 
