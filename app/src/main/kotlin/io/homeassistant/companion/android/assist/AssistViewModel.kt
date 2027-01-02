@@ -143,6 +143,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
     private var sessionTrigger: AssistTrigger = AssistTrigger.ScreenUi
     /** Remains true when follow-up turns are started by the Home Assistant wake word. */
     private var handsFreeSession = false
+    private var handsFreeWakeWordStarted = false
     private var inactivityTimerJob: Job? = null
 
     /**
@@ -163,6 +164,7 @@ class AssistViewModel @VisibleForTesting internal constructor(
         wakeWordPhrase = (launchTrigger as? AssistTrigger.WakeWord)?.phrase
         sessionTrigger = launchTrigger
         handsFreeSession = launchTrigger == AssistTrigger.SystemAssistant
+        handsFreeWakeWordStarted = false
         serverId?.let {
             filteredServerId = serverId
             selectedServerId = serverId
@@ -498,8 +500,9 @@ class AssistViewModel @VisibleForTesting internal constructor(
                     if (trigger != AssistTrigger.ScreenUi) chimeUseCase.playListeningChimeIfEnabled()
                 },
             )
-            if (handsFreeSession) {
-                // Wait for HFP/SCO before restarting wake-word collection. Its shared recorder
+            if (handsFreeSession && !handsFreeWakeWordStarted) {
+                handsFreeWakeWordStarted = true
+                // Wait for HFP/SCO before starting wake-word collection. Its shared recorder
                 // will then attach to the same correctly routed AudioRecord as Assist.
                 viewModelScope.launch {
                     BluetoothVoiceRoute.awaitReady()
