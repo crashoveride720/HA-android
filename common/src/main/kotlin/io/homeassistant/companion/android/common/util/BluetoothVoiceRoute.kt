@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 /** How long to wait for the headset's own audio link after answering its voice request. */
@@ -54,6 +56,7 @@ private val SETTLE_DELAY = 200.milliseconds
  * State changes happen on the main thread; [armed], [active] and [routed] may be read from any thread.
  */
 object BluetoothVoiceRoute {
+    private val readyMutex = Mutex()
     private var audioManager: AudioManager? = null
     private var headsetSession: HeadsetVoiceSession? = null
     private var communicationDeviceSet = false
@@ -118,8 +121,8 @@ object BluetoothVoiceRoute {
      * Waits until the Bluetooth link carries audio and routes to it, or gives up and leaves the
      * session on the phone, then sets [routed]. Returns immediately when no session is being routed.
      */
-    suspend fun awaitReady() {
-        if (!active || routed || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return
+    suspend fun awaitReady() = readyMutex.withLock {
+        if (!active || routed || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return@withLock
         withContext(Dispatchers.Main) {
             val am = audioManager
             val session = headsetSession
