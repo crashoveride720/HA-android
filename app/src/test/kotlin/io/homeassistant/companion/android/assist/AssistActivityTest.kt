@@ -1,6 +1,7 @@
 package io.homeassistant.companion.android.assist
 
 import android.content.Context
+import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -24,6 +25,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -85,6 +88,28 @@ class AssistActivityTest {
             // Closing Assist resumes the background listener
             commands.cancelAndIgnoreRemainingEvents()
         }
+    }
+
+
+    @Test
+    fun `Given generic assistant launch without Bluetooth permission When checked Then Bluetooth permission is not requested`() {
+        val intent = Intent(Intent.ACTION_ASSIST)
+
+        assertFalse(intent.requiresBluetoothConnectPermission(hasPermission = false))
+    }
+
+    @Test
+    fun `Given headset voice command without Bluetooth permission When checked Then Bluetooth permission is requested`() {
+        val intent = Intent(Intent.ACTION_VOICE_COMMAND)
+
+        assertTrue(intent.requiresBluetoothConnectPermission(hasPermission = false))
+    }
+
+    @Test
+    fun `Given headset voice command with Bluetooth permission When checked Then Bluetooth permission is not requested`() {
+        val intent = Intent(Intent.ACTION_VOICE_COMMAND)
+
+        assertFalse(intent.requiresBluetoothConnectPermission(hasPermission = true))
     }
 
     private fun launchAssist(block: (ActivityScenario<AssistActivity>) -> Unit) {
