@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import kotlinx.coroutines.Dispatchers
 import androidx.core.content.ContextCompat
 import io.mockk.every
 import io.mockk.mockk
@@ -53,7 +54,7 @@ class BluetoothVoiceRouteTest {
         BluetoothVoiceRoute.resetSessionFactory()
         SdkVersion.resetSdkInt()
         unmockkStatic(ContextCompat::class)
-        resetMain()
+        Dispatchers.resetMain()
     }
 
     @Test
@@ -140,7 +141,7 @@ class BluetoothVoiceRouteTest {
 
     @Test
     fun `Given headset link fails When readiness is awaited Then route falls back and releases the session`() = runTest {
-        setMain(UnconfinedTestDispatcher(testScheduler))
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val session = FakeSession { false }
         BluetoothVoiceRoute.sessionFactory = { session }
         BluetoothVoiceRoute.arm(owner)
