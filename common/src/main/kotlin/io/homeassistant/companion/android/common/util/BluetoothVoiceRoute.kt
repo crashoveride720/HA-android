@@ -173,7 +173,7 @@ object BluetoothVoiceRoute {
 
     /** Ends the routed session and restores normal audio routing. */
     @MainThread
-    fun release() {
+    private fun release() {
         if (!active) return
         Timber.d("Releasing Bluetooth voice route")
         headsetSession?.close()
