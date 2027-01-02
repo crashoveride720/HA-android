@@ -12,14 +12,10 @@ import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -37,12 +33,6 @@ private val POLL_INTERVAL = 50.milliseconds
 
 /** The headset reports the route slightly before audio flows. */
 private val SETTLE_DELAY = 200.milliseconds
-
-/** Release this long after recording stops when no reply starts playing. */
-private val RELEASE_FALLBACK = 15.seconds
-
-/** Release this long after the reply has played, so its tail is not cut off. */
-private val RELEASE_AFTER_REPLY = 800.milliseconds
 
 /**
  * Routes an Assist session that a Bluetooth hands-free device started (headset, earbuds, a watch's
@@ -64,14 +54,9 @@ private val RELEASE_AFTER_REPLY = 800.milliseconds
  * State changes happen on the main thread; [armed], [active] and [routed] may be read from any thread.
  */
 object BluetoothVoiceRoute {
-    private val handler by lazy { Handler(Looper.getMainLooper()) }
-    private val releaseRunnable = Runnable { release() }
-
     private var audioManager: AudioManager? = null
     private var headsetSession: HeadsetVoiceSession? = null
     private var communicationDeviceSet = false
-    private var captureDone = false
-    private var replyInProgress = false
     private var decided = CompletableDeferred<Unit>().apply { complete(Unit) }
 
     /**
@@ -113,13 +98,13 @@ object BluetoothVoiceRoute {
      */
     @MainThread
     fun acquire(context: Context) {
-        // A session still winding down (reply delay or fallback timer) must not swallow this one
-        release()
+        // Keep the established HFP/SCO link across follow-up wake-word turns.
+        // A new capture reuses the existing route instead of restarting voice recognition.
+        if (active) return
         val am = context.getSystemService<AudioManager>()
         val sco = if (armed && am != null && SdkVersion.isAtLeast(Build.VERSION_CODES.S)) am.scoDevice() else null
         if (sco == null) return
         audioManager = am
-        captureDone = false
         decided = CompletableDeferred()
         active = true
         // AudioDeviceInfo.address was added in API 28. The SCO device is only available
@@ -134,7 +119,7 @@ object BluetoothVoiceRoute {
      * session on the phone, then sets [routed]. Returns immediately when no session is being routed.
      */
     suspend fun awaitReady() {
-        if (!active || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return
+        if (!active || routed || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return
         withContext(Dispatchers.Main) {
             val am = audioManager
             val session = headsetSession
@@ -171,47 +156,10 @@ object BluetoothVoiceRoute {
         withTimeoutOrNull(LINK_TIMEOUT + ROUTE_TIMEOUT + SETTLE_DELAY) { decided.await() }
     }
 
-    /**
-     * Recording stopped; releases after [RELEASE_FALLBACK] unless a reply starts. May be called from
-     * any thread.
-     */
-    fun captureStopped() {
-        if (!active) return
-        handler.post {
-            if (active) {
-                captureDone = true
-                if (!replyInProgress) releaseAfter(RELEASE_FALLBACK)
-            }
-        }
-    }
-
-    /** A reply started playing: the session stays until [replyFinished]. */
-    @MainThread
-    fun replyStarted() {
-        if (active) {
-            replyInProgress = true
-            handler.removeCallbacks(releaseRunnable)
-        }
-    }
-
-    /**
-     * A reply finished playing, or its player was closed. Releases shortly after, but only once the
-     * current session has stopped recording: the previous reply's player closing while a new
-     * session records must not end the new one.
-     */
-    @MainThread
-    fun replyFinished() {
-        if (!active) return
-        replyInProgress = false
-        if (captureDone) releaseAfter(RELEASE_AFTER_REPLY)
-    }
-
     /** Ends the routed session and restores normal audio routing. */
     @MainThread
     fun release() {
-        // A release is only ever scheduled while active
         if (!active) return
-        handler.removeCallbacks(releaseRunnable)
         Timber.d("Releasing Bluetooth voice route")
         headsetSession?.close()
         headsetSession = null
@@ -219,16 +167,9 @@ object BluetoothVoiceRoute {
             audioManager?.clearCommunicationDevice()
         }
         communicationDeviceSet = false
-        captureDone = false
-        replyInProgress = false
         routed = false
         active = false
         decided.complete(Unit)
-    }
-
-    private fun releaseAfter(delay: Duration) {
-        handler.removeCallbacks(releaseRunnable)
-        handler.postDelayed(releaseRunnable, delay.inWholeMilliseconds)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
