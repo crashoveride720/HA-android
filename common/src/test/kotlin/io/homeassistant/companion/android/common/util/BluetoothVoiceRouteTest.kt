@@ -22,7 +22,7 @@ class BluetoothVoiceRouteTest {
     }
 
     @Test
-    fun `Given ownership transferred after recreation When the old activity disarms Then the new owner remains armed`() {
+    fun `Given route ownership transfers When the old owner disarms Then the new owner remains armed`() {
         val oldOwner = Any()
         val newOwner = Any()
 
