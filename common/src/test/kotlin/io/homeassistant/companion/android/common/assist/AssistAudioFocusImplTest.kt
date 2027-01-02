@@ -2,7 +2,6 @@ package io.homeassistant.companion.android.common.assist
 
 import android.media.AudioManager
 import androidx.media.AudioManagerCompat
-import io.homeassistant.companion.android.common.util.SdkVersion
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -18,7 +17,6 @@ class AssistAudioFocusImplTest {
 
     @BeforeEach
     fun setUp() {
-        SdkVersion.sdkInt = 31
         audioManager = mockk(relaxed = true)
 
         mockkStatic(AudioManagerCompat::class)
@@ -28,7 +26,6 @@ class AssistAudioFocusImplTest {
 
     @AfterEach
     fun tearDown() {
-        SdkVersion.resetSdkInt()
         unmockkStatic(AudioManagerCompat::class)
     }
 
