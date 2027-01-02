@@ -5,13 +5,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import kotlinx.coroutines.Dispatchers
 import androidx.core.content.ContextCompat
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -157,7 +157,7 @@ class BluetoothVoiceRouteTest {
 
     @Test
     fun `Given concurrent readiness requests When headset link comes up Then it is awaited once`() = runTest {
-        setMain(UnconfinedTestDispatcher(testScheduler))
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val link = CompletableDeferred<Boolean>()
         val session = FakeSession { link.await() }
         BluetoothVoiceRoute.sessionFactory = { session }
