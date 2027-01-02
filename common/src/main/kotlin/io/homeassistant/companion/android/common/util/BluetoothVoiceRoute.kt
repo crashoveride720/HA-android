@@ -15,7 +15,6 @@ import android.os.Build
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
-import androidx.core.content.getSystemService
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
@@ -56,11 +55,18 @@ private val SETTLE_DELAY = 200.milliseconds
  *
  * State changes happen on the main thread; [armed], [active] and [routed] may be read from any thread.
  */
+internal interface BluetoothHeadsetVoiceSession {
+    fun start(context: Context)
+    suspend fun awaitLink(): Boolean
+    fun close()
+}
+
 object BluetoothVoiceRoute {
     private val readyMutex = Mutex()
     private var audioManager: AudioManager? = null
     private var owner: Any? = null
-    private var headsetSession: HeadsetVoiceSession? = null
+    private var headsetSession: BluetoothHeadsetVoiceSession? = null
+    internal var sessionFactory: (String) -> BluetoothHeadsetVoiceSession = ::HeadsetVoiceSession
     private var communicationDeviceSet = false
     private var decided = CompletableDeferred<Unit>().apply { complete(Unit) }
 
@@ -123,7 +129,7 @@ object BluetoothVoiceRoute {
             Timber.i("No BLUETOOTH_CONNECT permission, keeping the phone audio route")
             return
         }
-        val am = context.getSystemService<AudioManager>() ?: return
+        val am = context.getSystemService(AudioManager::class.java) ?: return
         val sco = am.scoDevice()
         if (sco == null) return
         audioManager = am
@@ -133,7 +139,7 @@ object BluetoothVoiceRoute {
         // on API 31+, but keep the explicit platform guard for lint and API 24 compatibility.
         val address = sco.address
         Timber.d("Routing Assist through Bluetooth hands-free audio")
-        headsetSession = HeadsetVoiceSession(address).also { it.start(context.applicationContext) }
+        headsetSession = sessionFactory(address).also { it.start(context.applicationContext) }
     }
 
     /**
@@ -224,7 +230,7 @@ private suspend fun AudioManager.awaitScoRoute(): Boolean {
  * [close]. Main thread only.
  */
 @SuppressLint("MissingPermission") // checked in start, and handled as SecurityException
-private class HeadsetVoiceSession(private val address: String) {
+private class HeadsetVoiceSession(private val address: String) : BluetoothHeadsetVoiceSession {
     private var adapter: BluetoothAdapter? = null
     private var proxy: BluetoothProfile? = null
     private var headset: BluetoothHeadset? = null
@@ -233,14 +239,14 @@ private class HeadsetVoiceSession(private val address: String) {
     private var started = false
     private var closed = false
 
-    fun start(context: Context) {
+    override fun start(context: Context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             Timber.i("No BLUETOOTH_CONNECT permission, cannot answer the headset's voice request")
             return
         }
-        val bluetoothAdapter = context.getSystemService<BluetoothManager>()?.adapter ?: return
+        val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return
         adapter = bluetoothAdapter
         pending = true
         val requested = try {
@@ -256,7 +262,7 @@ private class HeadsetVoiceSession(private val address: String) {
     }
 
     /** Returns whether the device's audio link came up; false when it did not take the session. */
-    suspend fun awaitLink(): Boolean {
+    override suspend fun awaitLink(): Boolean {
         while (pending || started) {
             if (started && isAudioConnected()) return true
             delay(POLL_INTERVAL)
@@ -264,7 +270,7 @@ private class HeadsetVoiceSession(private val address: String) {
         return false
     }
 
-    fun close() {
+    override fun close() {
         closed = true
         pending = false
         val hs = headset
