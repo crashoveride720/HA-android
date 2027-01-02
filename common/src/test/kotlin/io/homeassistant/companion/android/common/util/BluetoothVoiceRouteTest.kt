@@ -16,8 +16,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,7 +51,7 @@ class BluetoothVoiceRouteTest {
     @AfterEach
     fun tearDown() {
         BluetoothVoiceRoute.disarm()
-        BluetoothVoiceRoute.sessionFactory = { FakeSession { false } }
+        BluetoothVoiceRoute.resetSessionFactory()
         SdkVersion.resetSdkInt()
         unmockkStatic(ContextCompat::class)
         resetMain()
