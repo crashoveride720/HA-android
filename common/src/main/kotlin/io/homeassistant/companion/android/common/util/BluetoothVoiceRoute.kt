@@ -66,7 +66,12 @@ object BluetoothVoiceRoute {
     private var audioManager: AudioManager? = null
     private var owner: Any? = null
     private var headsetSession: BluetoothHeadsetVoiceSession? = null
-    internal var sessionFactory: (String) -> BluetoothHeadsetVoiceSession = ::HeadsetVoiceSession
+    private val defaultSessionFactory: (String) -> BluetoothHeadsetVoiceSession = ::HeadsetVoiceSession
+    internal var sessionFactory: (String) -> BluetoothHeadsetVoiceSession = defaultSessionFactory
+
+    internal fun resetSessionFactory() {
+        sessionFactory = defaultSessionFactory
+    }
     private var communicationDeviceSet = false
     private var decided = CompletableDeferred<Unit>().apply { complete(Unit) }
 
