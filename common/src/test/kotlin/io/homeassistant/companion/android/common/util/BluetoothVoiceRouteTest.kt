@@ -180,7 +180,7 @@ class BluetoothVoiceRouteTest {
         BluetoothVoiceRoute.disarm(owner)
     }
 
-    private class FakeSession(private val awaitLink: suspend () -> Boolean) : BluetoothHeadsetVoiceSession {
+    private class FakeSession(private val awaitLinkBlock: suspend () -> Boolean) : BluetoothHeadsetVoiceSession {
         var startCount = 0
         var awaitCount = 0
         var closeCount = 0
@@ -191,7 +191,7 @@ class BluetoothVoiceRouteTest {
 
         override suspend fun awaitLink(): Boolean {
             awaitCount++
-            return awaitLink()
+            return awaitLinkBlock()
         }
 
         override fun close() {
