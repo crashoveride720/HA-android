@@ -101,7 +101,7 @@ class AssistActivity : BaseActivity() {
     ) {
         if (
             SdkVersion.isAtLeast(Build.VERSION_CODES.S) &&
-            intent.isSystemAssistantLaunch() &&
+            intent.action == Intent.ACTION_VOICE_COMMAND &&
             !hasBluetoothConnectPermission()
         ) {
             pendingBluetoothPermission = true
@@ -117,7 +117,7 @@ class AssistActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         updateShowWhenLocked()
-        intent.updateBluetoothVoiceRoute()
+        intent.updateBluetoothVoiceRoute(this)
         if (savedInstanceState != null) {
             pendingBluetoothPermission = savedInstanceState.getBoolean("pending_bluetooth_permission")
             pendingBluetoothPermissionForNewIntent =
@@ -221,7 +221,7 @@ class AssistActivity : BaseActivity() {
         super.onDestroy()
         if (!isChangingConfigurations) {
             viewModel.onDestroy()
-            BluetoothVoiceRoute.disarm()
+            BluetoothVoiceRoute.disarm(this)
         }
     }
 
@@ -297,10 +297,10 @@ internal fun Intent.isSystemAssistantLaunch(): Boolean =
     getBooleanExtra(EXTRA_FROM_SYSTEM_ASSISTANT, false) || action in SYSTEM_ASSISTANT_ACTIONS
 
 /** Arms Bluetooth routing only when a hands-free device launched Assist. */
-internal fun Intent.updateBluetoothVoiceRoute() {
+internal fun Intent.updateBluetoothVoiceRoute(owner: Any) {
     // The VoiceInteractionSession forwards Android assistant launches as an explicit intent with
     // EXTRA_FROM_SYSTEM_ASSISTANT; direct headset launches retain ACTION_VOICE_COMMAND.
-    if (isSystemAssistantLaunch()) BluetoothVoiceRoute.arm() else BluetoothVoiceRoute.disarm()
+    if (isSystemAssistantLaunch()) BluetoothVoiceRoute.arm(owner) else BluetoothVoiceRoute.disarm(owner)
 }
 
 private fun Context.hasBluetoothConnectPermission(): Boolean {
