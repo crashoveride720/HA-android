@@ -98,6 +98,13 @@ object BluetoothVoiceRoute {
         release()
     }
 
+    /** Takes ownership for a replacement activity and disarms any route it inherited. */
+    @MainThread
+    fun disarmAndTakeOwnership(newOwner: Any) {
+        owner = newOwner
+        disarm(newOwner)
+    }
+
     /**
      * Starts routing the coming recording through the Bluetooth device, when [armed] and one is
      * connected. Only answers the device's voice request: selecting the communication device right
