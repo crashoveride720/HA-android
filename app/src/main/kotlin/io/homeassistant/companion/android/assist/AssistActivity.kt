@@ -65,7 +65,9 @@ class AssistActivity : BaseActivity() {
         }
     }
 
-    private var pendingBluetoothPermissionContinuation: (() -> Unit)? = null
+    private var pendingBluetoothPermission = false
+    private var pendingBluetoothPermissionForNewIntent = false
+    private var pendingBluetoothPermissionPreviousLockState = false
 
     private val requestPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -75,17 +77,36 @@ class AssistActivity : BaseActivity() {
         ActivityResultContracts.RequestPermission(),
     ) {
         // A denied grant intentionally continues with the existing phone-microphone fallback.
-        pendingBluetoothPermissionContinuation?.invoke()
-        pendingBluetoothPermissionContinuation = null
+        if (pendingBluetoothPermission) {
+            pendingBluetoothPermission = false
+            if (pendingBluetoothPermissionForNewIntent) {
+                val isLocked = getSystemService<KeyguardManager>()?.isKeyguardLocked ?: false
+                viewModel.onNewIntent(
+                    intent,
+                    pendingBluetoothPermissionPreviousLockState == isLocked,
+                    intent.launchTrigger(),
+                )
+            } else {
+                viewModel.initializeFromIntent()
+            }
+        }
+        pendingBluetoothPermissionForNewIntent = false
     }
 
-    private fun continueAfterBluetoothPermission(intent: Intent, continuation: () -> Unit) {
+    private fun continueAfterBluetoothPermission(
+        intent: Intent,
+        isNewIntent: Boolean = false,
+        previousLockState: Boolean = contextIsLocked,
+        continuation: () -> Unit,
+    ) {
         if (
             SdkVersion.isAtLeast(Build.VERSION_CODES.S) &&
             intent.isSystemAssistantLaunch() &&
             !hasBluetoothConnectPermission()
         ) {
-            pendingBluetoothPermissionContinuation = continuation
+            pendingBluetoothPermission = true
+            pendingBluetoothPermissionForNewIntent = isNewIntent
+            pendingBluetoothPermissionPreviousLockState = previousLockState
             requestBluetoothConnectPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
         } else {
             continuation()
@@ -96,6 +117,13 @@ class AssistActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         updateShowWhenLocked()
+        if (savedInstanceState != null) {
+            pendingBluetoothPermission = savedInstanceState.getBoolean("pending_bluetooth_permission")
+            pendingBluetoothPermissionForNewIntent =
+                savedInstanceState.getBoolean("pending_bluetooth_permission_new_intent")
+            pendingBluetoothPermissionPreviousLockState =
+                savedInstanceState.getBoolean("pending_bluetooth_permission_previous_lock_state")
+        }
 
         if (savedInstanceState == null) {
             intent.updateBluetoothVoiceRoute()
@@ -171,11 +199,18 @@ class AssistActivity : BaseActivity() {
         // Dismissals that bypass the sheet (Home, app switch, recents, screen lock) only stop the
         // activity: without finishing it, its own wake word listener and pipeline keep running
         // invisibly, swallow the next wake word, and the background listener is never resumed.
-        // Keep the activity while the microphone permission is still being requested, since that
-        // dialog also stops it.
-        if (!isChangingConfigurations && !isFinishing && hasRecordingPermission()) {
+        // Permission dialogs stop the Activity. Do not dismiss the Assist session while the
+        // Bluetooth permission result is still pending.
+        if (!pendingBluetoothPermission && !isChangingConfigurations && !isFinishing && hasRecordingPermission()) {
             finish()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("pending_bluetooth_permission", pendingBluetoothPermission)
+        outState.putBoolean("pending_bluetooth_permission_new_intent", pendingBluetoothPermissionForNewIntent)
+        outState.putBoolean("pending_bluetooth_permission_previous_lock_state", pendingBluetoothPermissionPreviousLockState)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
@@ -189,8 +224,13 @@ class AssistActivity : BaseActivity() {
         intent.updateBluetoothVoiceRoute()
 
         val isLocked = getSystemService<KeyguardManager>()?.isKeyguardLocked ?: false
-        continueAfterBluetoothPermission(intent) {
-            viewModel.onNewIntent(intent, contextIsLocked == isLocked, intent.launchTrigger())
+        val lockedMatches = contextIsLocked == isLocked
+        continueAfterBluetoothPermission(
+            intent = intent,
+            isNewIntent = true,
+            previousLockState = contextIsLocked,
+        ) {
+            viewModel.onNewIntent(intent, lockedMatches, intent.launchTrigger())
         }
         updateShowWhenLocked(isLocked)
     }
