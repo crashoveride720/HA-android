@@ -126,25 +126,26 @@ object BluetoothVoiceRoute {
     fun acquire(context: Context) {
         // Keep the established HFP/SCO link across follow-up wake-word turns.
         // A new capture reuses the existing route instead of restarting voice recognition.
-        if (active || !armed || !SdkVersion.isAtLeast(Build.VERSION_CODES.S)) return
-        if (
-            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            Timber.i("No BLUETOOTH_CONNECT permission, keeping the phone audio route")
-            return
+        if (!active && armed && SdkVersion.isAtLeast(Build.VERSION_CODES.S)) {
+            if (
+                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                Timber.i("No BLUETOOTH_CONNECT permission, keeping the phone audio route")
+            } else {
+                val am = context.getSystemService(AudioManager::class.java)
+                val sco = am?.scoDevice()
+                if (am != null && sco != null) {
+                    audioManager = am
+                    decided = CompletableDeferred()
+                    active = true
+                    // AudioDeviceInfo.address was added in API 28. The SCO device is only available
+                    // on API 31+, but keep the explicit platform guard for lint and API 24 compatibility.
+                    Timber.d("Routing Assist through Bluetooth hands-free audio")
+                    headsetSession = sessionFactory(sco.address).also { it.start(context.applicationContext) }
+                }
+            }
         }
-        val am = context.getSystemService(AudioManager::class.java) ?: return
-        val sco = am.scoDevice()
-        if (sco == null) return
-        audioManager = am
-        decided = CompletableDeferred()
-        active = true
-        // AudioDeviceInfo.address was added in API 28. The SCO device is only available
-        // on API 31+, but keep the explicit platform guard for lint and API 24 compatibility.
-        val address = sco.address
-        Timber.d("Routing Assist through Bluetooth hands-free audio")
-        headsetSession = sessionFactory(address).also { it.start(context.applicationContext) }
     }
 
     /**
