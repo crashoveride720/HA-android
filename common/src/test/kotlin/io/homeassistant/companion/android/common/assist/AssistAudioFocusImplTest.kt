@@ -21,7 +21,9 @@ class AssistAudioFocusImplTest {
 
         mockkStatic(AudioManagerCompat::class)
         every { AudioManagerCompat.requestAudioFocus(any(), any()) } returns AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        every { AudioManagerCompat.abandonAudioFocusRequest(any(), any()) } returns AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        every {
+            AudioManagerCompat.abandonAudioFocusRequest(any(), any())
+        } returns AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     @AfterEach
