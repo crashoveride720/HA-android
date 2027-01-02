@@ -305,7 +305,11 @@ internal fun Intent.requiresBluetoothConnectPermission(hasPermission: Boolean): 
 internal fun Intent.updateBluetoothVoiceRoute(owner: Any) {
     // The VoiceInteractionSession forwards Android assistant launches as an explicit intent with
     // EXTRA_FROM_SYSTEM_ASSISTANT; direct headset launches retain ACTION_VOICE_COMMAND.
-    if (isBluetoothVoiceCommandLaunch()) BluetoothVoiceRoute.arm(owner) else BluetoothVoiceRoute.disarm(owner)
+    if (isBluetoothVoiceCommandLaunch()) {
+        BluetoothVoiceRoute.arm(owner)
+    } else {
+        BluetoothVoiceRoute.disarmAndTakeOwnership(owner)
+    }
 }
 
 private fun Context.hasBluetoothConnectPermission(): Boolean {
