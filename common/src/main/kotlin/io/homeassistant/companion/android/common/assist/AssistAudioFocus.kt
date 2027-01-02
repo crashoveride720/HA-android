@@ -80,6 +80,4 @@ class AssistAudioFocusImpl(private val manager: AudioManager?, private val ctx: 
             AudioManagerCompat.abandonAudioFocusRequest(manager, focusRequest!!)
         }
     }
-
-
 }
