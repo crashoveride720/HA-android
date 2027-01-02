@@ -87,7 +87,7 @@ class AssistActivity : BaseActivity() {
                     intent.launchTrigger(),
                 )
             } else {
-                viewModel.initializeFromIntent()
+                viewModel.initializeFromIntent(intent, hasRecordingPermission())
             }
         }
         pendingBluetoothPermissionForNewIntent = false
@@ -133,7 +133,7 @@ class AssistActivity : BaseActivity() {
                 }
             }
 
-            continueAfterBluetoothPermission(intent) { viewModel.initializeFromIntent() }
+            continueAfterBluetoothPermission(intent) { viewModel.initializeFromIntent(intent, hasRecordingPermission()) }
         }
 
         val fromFrontend = intent.getBooleanExtra(EXTRA_FROM_FRONTEND, false)
@@ -200,8 +200,8 @@ class AssistActivity : BaseActivity() {
         // invisibly, swallow the next wake word, and the background listener is never resumed.
         // Permission dialogs stop the Activity. Do not dismiss the Assist session while the
         // Bluetooth permission result is still pending.
-        if (!pendingBluetoothPermission && !isChangingConfigurations && !isFinishing && hasRecordingPermission()) {
-            finish()
+        if (!pendingBluetoothPermission && !isChangingConfigurations && !isFinishing) {
+            if (hasRecordingPermission()) finish()
         }
     }
 
@@ -263,28 +263,28 @@ class AssistActivity : BaseActivity() {
         }
     }
 
-    /** Sets up the session of a new ViewModel from the intent that launched Assist. */
-    private fun AssistViewModel.initializeFromIntent() {
-        initialize(
-            hasPermission = hasRecordingPermission(),
-            serverId = intent.serverId(),
-            pipelineId = intent.pipelineId(),
-            startListening = intent.startListening(),
-            launchTrigger = intent.launchTrigger(),
-        )
-    }
-
-    private fun Intent.launchTrigger(): AssistTrigger {
-        val wakeWordPhrase = getStringExtra(EXTRA_FROM_WAKE_WORD_PHRASE)
-        return when {
-            wakeWordPhrase != null -> AssistTrigger.WakeWord(wakeWordPhrase)
-            isSystemAssistantLaunch() -> AssistTrigger.SystemAssistant
-            else -> AssistTrigger.ScreenUi
-        }
-    }
-
     private fun hasRecordingPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+}
+
+/** Sets up the session of a new ViewModel from the intent that launched Assist. */
+private fun AssistViewModel.initializeFromIntent(intent: Intent, hasPermission: Boolean) {
+    initialize(
+        hasPermission = hasPermission,
+        serverId = intent.serverId(),
+        pipelineId = intent.pipelineId(),
+        startListening = intent.startListening(),
+        launchTrigger = intent.launchTrigger(),
+    )
+}
+
+private fun Intent.launchTrigger(): AssistTrigger {
+    val wakeWordPhrase = getStringExtra(EXTRA_FROM_WAKE_WORD_PHRASE)
+    return when {
+        wakeWordPhrase != null -> AssistTrigger.WakeWord(wakeWordPhrase)
+        isSystemAssistantLaunch() -> AssistTrigger.SystemAssistant
+        else -> AssistTrigger.ScreenUi
+    }
 }
 
 /**
