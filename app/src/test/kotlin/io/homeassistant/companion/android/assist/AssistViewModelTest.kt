@@ -695,6 +695,20 @@ class AssistViewModelTest {
         }
 
         @Test
+        fun `Given system assistant session when 60 seconds of inactivity elapses then shouldFinish is true`() = runTest {
+            viewModel = createAndInitialize(hasPermission = true, fromSystemAssistant = true)
+            runCurrent()
+
+            advanceTimeBy(CLOSE_HANDS_FREE_INACTIVE - 1.seconds)
+            runCurrent()
+            assertFalse(viewModel.shouldFinish)
+
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            assertTrue(viewModel.shouldFinish)
+        }
+
+        @Test
         fun `Given not a wake word session when CLOSE_INACTIVE elapses then shouldFinish is false`() = runTest {
             viewModel = createViewModel()
             viewModel.initialize(
