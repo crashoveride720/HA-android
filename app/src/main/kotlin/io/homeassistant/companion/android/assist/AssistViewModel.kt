@@ -457,6 +457,11 @@ class AssistViewModel @VisibleForTesting internal constructor(
                 inputMode = AssistInputMode.TEXT
             }
         }
+        if (inputMode == AssistInputMode.TEXT && handsFreeSession) {
+            handsFreeSession = false
+            handsFreeWakeWordStarted = false
+            BluetoothVoiceRoute.disarm()
+        }
         restartInactivityTimer()
     }
 
