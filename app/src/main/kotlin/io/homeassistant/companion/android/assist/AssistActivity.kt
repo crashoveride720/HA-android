@@ -126,7 +126,6 @@ class AssistActivity : BaseActivity() {
         }
 
         if (savedInstanceState == null) {
-            intent.updateBluetoothVoiceRoute(this)
             lifecycleScope.launch {
                 if (!viewModel.isRegistered()) {
                     startActivity(Intent(this@AssistActivity, LaunchActivity::class.java))
