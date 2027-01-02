@@ -90,7 +90,6 @@ class AssistActivityTest {
         }
     }
 
-
     @Test
     fun `Given generic assistant launch Then do not classify it as a headset voice command`() {
         assertFalse(Intent(Intent.ACTION_ASSIST).isBluetoothVoiceCommandLaunch())
