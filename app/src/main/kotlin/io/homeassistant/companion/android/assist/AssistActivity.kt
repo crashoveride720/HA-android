@@ -133,7 +133,9 @@ class AssistActivity : BaseActivity() {
                 }
             }
 
-            continueAfterBluetoothPermission(intent) { viewModel.initializeFromIntent(intent, hasRecordingPermission()) }
+            continueAfterBluetoothPermission(intent) {
+                viewModel.initializeFromIntent(intent, hasRecordingPermission())
+            }
         }
 
         val fromFrontend = intent.getBooleanExtra(EXTRA_FROM_FRONTEND, false)
